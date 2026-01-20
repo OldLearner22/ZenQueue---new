@@ -1,0 +1,58 @@
+@page "/triage"
+@using ZenQueue.Shared.Domain
+@using ZenQueue.Shared.Components
+@inject ZenQueue.Shared.Services.ITriageService TriageService
+
+<div class="triage-page">
+    <h3>Triage</h3>
+
+    @if (isLoading)
+    {
+        <p>Loading…</p>
+    }
+    else if (items == null || !items.Any())
+    {
+        <p>No pending triage.</p>
+    }
+    else
+    {
+        <div class="row">
+            <div class="col-6">
+                <TriageList Items="items" OnSelect="OnSelectItem" />
+            </div>
+            <div class="col-6">
+                @if (selectedItem != null)
+                {
+                    <TriageDetailPanel TriageItem="selectedItem" OnSaved="OnSaved" />
+                }
+                else
+                {
+                    <p>Select an item to view details.</p>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private IReadOnlyList<TriageItem> items = Array.Empty<TriageItem>();
+    private bool isLoading = true;
+    private TriageItem? selectedItem;
+
+    protected override async Task OnInitializedAsync()
+    {
+        items = await TriageService.GetPendingTriageAsync(CancellationToken.None);
+        isLoading = false;
+    }
+
+    private void OnSelectItem(TriageItem item)
+    {
+        selectedItem = item;
+    }
+
+    private async Task OnSaved()
+    {
+        items = await TriageService.GetPendingTriageAsync(CancellationToken.None);
+        selectedItem = null;
+    }
+}

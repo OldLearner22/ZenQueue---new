@@ -1,0 +1,201 @@
+@using System.Threading
+@using ZenQueue.Shared.Domain
+@using ZenQueue.Shared.Services
+@inject IQuadrantService QuadrantService
+@inject ITriageService TriageService
+@inject IEmailService EmailService
+@namespace ZenQueue.Shared.Components
+
+<div class="triage-detail-panel">
+    <h4>@(TriageItem?.Email?.Subject ?? "No subject")</h4>
+    <div><strong>From:</strong> @TriageItem?.Email?.Sender</div>
+    <div><strong>Received:</strong> @TriageItem?.Email?.ReceivedAt</div>
+
+    <div class="mt-3">
+        <label><input type="checkbox" @bind="urgent" /> Urgent</label>
+        <label class="ms-3"><input type="checkbox" @bind="important" /> Important</label>
+    </div>
+
+    <div class="mt-2">
+        <label>Due</label>
+        <input type="date" @bind="dueDate" />
+    </div>
+
+    <div class="mt-2">
+        <label>Delegate to</label>
+        <input @bind="delegatedTo" />
+    </div>
+
+    <div class="mt-2">
+        <label>Notes</label>
+        <textarea @bind="notes"></textarea>
+    </div>
+
+    <div class="mt-3">
+        <button class="btn btn-primary" @onclick="SaveAsync">Save</button>
+    </div>
+
+    <div class="mt-4">
+        <h5>Email actions</h5>
+        <div class="btn-group">
+            <button class="btn btn-outline-secondary" @onclick="@(() => showReplyForm = !showReplyForm)" disabled="@(TriageItem?.EmailId == default)">
+                ✉️ Reply
+            </button>
+            <button class="btn btn-outline-secondary" @onclick="@(() => showForwardForm = !showForwardForm)" disabled="@(TriageItem?.EmailId == default)">
+                ➡️ Forward
+            </button>
+        </div>
+    </div>
+
+    @if (showReplyForm && TriageItem?.Email != null)
+    {
+        <div class="mt-3 reply-form">
+            <label>Reply to @TriageItem.Email.Sender</label>
+            <textarea placeholder="Type your reply..." @bind="replyBody" class="form-control"></textarea>
+            <button class="btn btn-sm btn-success mt-2" @onclick="SendReplyAsync" disabled="@(string.IsNullOrWhiteSpace(replyBody) || isSending)">
+                @if (isSending) { <span>Sending...</span> } else { <span>Send Reply</span> }
+            </button>
+            <button class="btn btn-sm btn-secondary mt-2 ms-2" @onclick="@(() => { showReplyForm = false; replyBody = null; })">Cancel</button>
+            @if (!string.IsNullOrEmpty(replyError))
+            {
+                <div class="alert alert-danger mt-2">@replyError</div>
+            }
+        </div>
+    }
+
+    @if (showForwardForm && TriageItem?.Email != null)
+    {
+        <div class="mt-3 forward-form">
+            <label>Forward to (email address)</label>
+            <input type="email" placeholder="recipient@example.com" @bind="forwardTo" class="form-control" />
+            <label class="mt-2">Message (optional)</label>
+            <textarea placeholder="Type optional message..." @bind="forwardBody" class="form-control"></textarea>
+            <button class="btn btn-sm btn-success mt-2" @onclick="SendForwardAsync" disabled="@(string.IsNullOrWhiteSpace(forwardTo) || isSending)">
+                @if (isSending) { <span>Forwarding...</span> } else { <span>Send Forward</span> }
+            </button>
+            <button class="btn btn-sm btn-secondary mt-2 ms-2" @onclick="@(() => { showForwardForm = false; forwardTo = null; forwardBody = null; })">Cancel</button>
+            @if (!string.IsNullOrEmpty(forwardError))
+            {
+                <div class="alert alert-danger mt-2">@forwardError</div>
+            }
+        </div>
+    }
+
+    <div class="mt-4">
+        <h5>AI assistance</h5>
+        <LLMAssistPanel />
+    </div>
+</div>
+
+@code {
+    [Parameter] public TriageItem TriageItem { get; set; } = null!;
+    [Parameter] public EventCallback OnSaved { get; set; }
+
+    private bool urgent;
+    private bool important;
+    private string? delegatedTo;
+    private string? notes;
+    private DateTime? dueDate;
+
+    // Reply/Forward UI state
+    private bool showReplyForm;
+    private bool showForwardForm;
+    private string? replyBody;
+    private string? forwardTo;
+    private string? forwardBody;
+    private string? replyError;
+    private string? forwardError;
+    private bool isSending;
+
+    protected override void OnParametersSet()
+    {
+        // Initialize from any existing TaskMeta if present
+        if (TriageItem?.Email?.TaskMeta != null)
+        {
+            urgent = TriageItem.Email.TaskMeta.Urgent;
+            important = TriageItem.Email.TaskMeta.Important;
+            delegatedTo = TriageItem.Email.TaskMeta.DelegatedTo;
+            notes = TriageItem.Email.TaskMeta.Notes;
+            dueDate = TriageItem.Email.TaskMeta.DueAt?.UtcDateTime;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        var meta = new TaskMeta
+        {
+            EmailId = TriageItem.EmailId,
+            Urgent = urgent,
+            Important = important,
+            Quadrant = QuadrantService.ComputeQuadrant(urgent, important),
+            DelegatedTo = delegatedTo,
+            Notes = notes,
+            DueAt = dueDate.HasValue ? new DateTimeOffset(dueDate.Value) : (DateTimeOffset?)null
+        };
+
+        await QuadrantService.UpsertTaskMetaAsync(meta, CancellationToken.None);
+        await TriageService.MarkTriagedAsync(TriageItem.Id, CancellationToken.None);
+
+        await OnSaved.InvokeAsync(null);
+    }
+
+    private async Task SendReplyAsync()
+    {
+        if (string.IsNullOrWhiteSpace(replyBody) || TriageItem?.EmailId == default)
+            return;
+
+        isSending = true;
+        replyError = null;
+
+        try
+        {
+            await EmailService.SendReplyAsync(TriageItem.EmailId, replyBody, CancellationToken.None);
+            
+            // Clear form on success
+            showReplyForm = false;
+            replyBody = null;
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            replyError = $"Error sending reply: {ex.Message}";
+            System.Diagnostics.Debug.WriteLine($"Reply error: {ex}");
+        }
+        finally
+        {
+            isSending = false;
+        }
+    }
+
+    private async Task SendForwardAsync()
+    {
+        if (string.IsNullOrWhiteSpace(forwardTo) || TriageItem?.EmailId == default)
+            return;
+
+        isSending = true;
+        forwardError = null;
+
+        try
+        {
+            var body = forwardBody ?? string.Empty;
+#pragma warning disable CS8602 // Dereference of possibly null reference - validated by check above
+            await EmailService.SendForwardAsync(TriageItem.EmailId, forwardTo!, body, CancellationToken.None);
+#pragma warning restore CS8602
+            
+            // Clear form on success
+            showForwardForm = false;
+            forwardTo = null;
+            forwardBody = null;
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            forwardError = $"Error forwarding: {ex.Message}";
+            System.Diagnostics.Debug.WriteLine($"Forward error: {ex}");
+        }
+        finally
+        {
+            isSending = false;
+        }
+    }
+}

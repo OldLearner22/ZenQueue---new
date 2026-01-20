@@ -1,0 +1,10 @@
+@page "/waiting"
+@using ZenQueue.Shared.Domain
+@inject IQuadrantService QuadrantService
+
+<h3>Waiting On</h3>
+
+<div>
+    <p>Items you're waiting on will appear here.</p>
+    <WaitingOnList />
+</div>

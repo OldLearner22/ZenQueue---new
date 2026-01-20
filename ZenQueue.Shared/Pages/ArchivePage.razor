@@ -1,0 +1,115 @@
+@page "/archive"
+@using ZenQueue.Shared.Domain
+@using ZenQueue.Shared.Services
+@inject IStorageService StorageService
+@inject IQuadrantService QuadrantService
+@namespace ZenQueue.Shared.Pages
+
+<PageTitle>Archive - ZenQueue</PageTitle>
+
+<div class="container-fluid p-3">
+    <h2>✅ Archive</h2>
+    <p class="text-muted">Completed and archived tasks</p>
+
+    @if (isLoading)
+    {
+        <div class="spinner-border" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+    }
+    else if (tasks.Count == 0)
+    {
+        <div class="alert alert-info">No archived tasks yet. Get going! 🚀</div>
+    }
+    else
+    {
+        <div class="row g-3">
+            @foreach (var task in tasks)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h6 class="card-title">@(task.Email?.Subject ?? "No subject")</h6>
+                            <div class="text-muted small">📧 @(task.Email?.Sender ?? "Unknown")</div>
+                            <div class="text-success small mt-1">✓ Completed</div>
+                            @if (!string.IsNullOrEmpty(task.Notes))
+                            {
+                                <div class="mt-2 small">📝 @task.Notes</div>
+                            }
+                            <div class="mt-3 d-flex gap-2">
+                                <button class="btn btn-sm btn-outline-primary" @onclick="@(() => RestoreAsync(task))">
+                                    ↺ Restore
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger" @onclick="@(() => DeleteAsync(task))">
+                                    🗑️ Delete
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private List<TaskMeta> tasks = new();
+    private bool isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var allTasks = await StorageService.GetAllTasksAsync(CancellationToken.None);
+            
+            // Filter for completed tasks
+            tasks = allTasks
+                .Where(t => t.Status == ZenQueue.Shared.Domain.TaskStatus.Done)
+                .OrderByDescending(t => t.Id)
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Error loading archived tasks: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task RestoreAsync(TaskMeta task)
+    {
+        try
+        {
+            task.Status = ZenQueue.Shared.Domain.TaskStatus.InProgress;
+            await QuadrantService.UpsertTaskMetaAsync(task, CancellationToken.None);
+            
+            // Reload list
+            await OnInitializedAsync();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Error restoring task: {ex.Message}");
+        }
+    }
+
+    private async Task DeleteAsync(TaskMeta task)
+    {
+        try
+        {
+            // In a real app, this might soft-delete or hard-delete
+            // For now, just remove from the active list
+            await StorageService.DeleteTaskAsync(task.Id, CancellationToken.None);
+            
+            // Reload list
+            await OnInitializedAsync();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Error deleting task: {ex.Message}");
+        }
+    }
+}

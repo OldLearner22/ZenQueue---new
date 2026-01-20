@@ -1,0 +1,31 @@
+@using ZenQueue.Shared.Domain
+@namespace ZenQueue.Shared.Components
+
+<div class="quadrant-cell card p-2">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <div>@Title</div>
+        <div class="badge bg-light text-muted">@Items?.Count()</div>
+    </div>
+    <div class="card-body p-2">
+        @if (Items == null || !Items.Any())
+        {
+            <div class="text-muted">No tasks</div>
+        }
+        else
+        {
+            @foreach (var task in Items)
+            {
+                <TaskCard Task="task" OnMove="OnTaskDropped" />
+            }
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public string Title { get; set; } = string.Empty;
+    [Parameter] public Quadrant Quadrant { get; set; }
+    [Parameter] public IReadOnlyList<TaskMeta> Items { get; set; } = new List<TaskMeta>();
+    [Parameter] public EventCallback<(TaskMeta task, Quadrant quadrant)> OnTaskDropped { get; set; }
+}
+
+

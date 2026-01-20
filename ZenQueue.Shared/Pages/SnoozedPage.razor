@@ -1,0 +1,96 @@
+@page "/snoozed"
+@using ZenQueue.Shared.Domain
+@using ZenQueue.Shared.Services
+@inject IStorageService StorageService
+@inject IQuadrantService QuadrantService
+@namespace ZenQueue.Shared.Pages
+
+<PageTitle>Snoozed Tasks - ZenQueue</PageTitle>
+
+<div class="container-fluid p-3">
+    <h2>⏰ Snoozed Tasks</h2>
+    <p class="text-muted">Tasks scheduled for a future date</p>
+
+    @if (isLoading)
+    {
+        <div class="spinner-border" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+    }
+    else if (tasks.Count == 0)
+    {
+        <div class="alert alert-info">No snoozed tasks. All clear! 🎉</div>
+    }
+    else
+    {
+        <div class="task-list">
+            @foreach (var task in tasks.OrderBy(t => t.DueAt))
+            {
+                <div class="task-item card">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <div class="grow">
+                                <h6 class="card-title">@(task.Email?.Subject ?? "No subject")</h6>
+                                <div class="text-muted small">📧 @(task.Email?.Sender ?? "Unknown")</div>
+                                <div class="text-primary small mt-1">📅 Due: @task.DueAt?.ToString("dddd, MMM d, yyyy")</div>
+                                @if (!string.IsNullOrEmpty(task.Notes))
+                                {
+                                    <div class="mt-2 small">📝 @task.Notes</div>
+                                }
+                            </div>
+                            <button class="btn btn-sm btn-outline-success" @onclick="@(() => UnsnoozeAsync(task))" title="Move to active tasks">
+                                ↑ Resume
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private List<TaskMeta> tasks = new();
+    private bool isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            var allTasks = await StorageService.GetAllTasksAsync(CancellationToken.None);
+            var now = DateTime.Now.Date;
+            
+            // Filter for tasks with DueAt > today and Status != Done
+            tasks = allTasks
+                .Where(t => t.DueAt.HasValue && t.DueAt.Value.UtcDateTime.Date > now && t.Status != ZenQueue.Shared.Domain.TaskStatus.Done)
+                .ToList();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Error loading snoozed tasks: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+
+    private async Task UnsnoozeAsync(TaskMeta task)
+    {
+        try
+        {
+            // Clear due date to move back to active quadrant
+            task.DueAt = null;
+            task.Status = ZenQueue.Shared.Domain.TaskStatus.InProgress;
+            await QuadrantService.UpsertTaskMetaAsync(task, CancellationToken.None);
+            
+            // Reload list
+            await OnInitializedAsync();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Error unsnoozing task: {ex.Message}");
+        }
+    }
+}

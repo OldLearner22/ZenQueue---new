@@ -1,0 +1,19 @@
+@page "/today"
+@using ZenQueue.Shared.Domain
+@inject IQuadrantService QuadrantService
+
+<h3>Today</h3>
+
+<div>
+    <p>Tasks for today will appear here.</p>
+    <div class="row">
+        <div class="col-md-6">
+            <h5>Do Now (Q1)</h5>
+            <TodayDoNowList />
+        </div>
+        <div class="col-md-6">
+            <h5>Scheduled (Q2)</h5>
+            <TodayScheduledList />
+        </div>
+    </div>
+</div>

@@ -1,0 +1,129 @@
+@page "/settings"
+@using ZenQueue.Shared.Services
+@inject ISettingsService SettingsService
+@inject NavigationManager Nav
+
+<PageTitle>Settings - ZenQueue</PageTitle>
+
+<div class="settings-container">
+    <h1>Settings</h1>
+    
+    <div class="settings-section">
+        <h2>Email Configuration</h2>
+        
+        <div class="form-group">
+            <label for="imapHost">IMAP Server</label>
+            <input type="text" id="imapHost" @bind="ImapHost" placeholder="e.g., imap.gmail.com" />
+        </div>
+        
+        <div class="form-group">
+            <label for="imapPort">IMAP Port</label>
+            <input type="number" id="imapPort" @bind="ImapPort" placeholder="993" />
+        </div>
+        
+        <div class="form-group">
+            <label for="imapEmail">Email Address</label>
+            <input type="email" id="imapEmail" @bind="ImapEmail" placeholder="your@email.com" />
+        </div>
+        
+        <div class="form-group">
+            <label for="imapPassword">Password</label>
+            <input type="password" id="imapPassword" @bind="ImapPassword" placeholder="••••••••" />
+        </div>
+        
+        <div class="form-group">
+            <label for="syncInterval">Sync Interval (minutes)</label>
+            <input type="number" id="syncInterval" @bind="SyncInterval" min="1" max="1440" />
+        </div>
+        
+        <div class="form-group">
+            <label>
+                <input type="checkbox" @bind="EmailSyncEnabled" />
+                Enable Email Sync
+            </label>
+        </div>
+    </div>
+    
+    <div class="settings-section">
+        <h2>LLM Configuration</h2>
+        
+        <div class="form-group">
+            <label for="llmUrl">Ollama Server URL</label>
+            <input type="url" id="llmUrl" @bind="LlmBaseUrl" placeholder="http://localhost:11434" />
+        </div>
+        
+        <div class="form-actions">
+            <button class="btn btn-primary" @onclick="SaveSettings" disabled="@IsSaving">
+                @(IsSaving ? "Saving..." : "Save Settings")
+            </button>
+            @if (!string.IsNullOrEmpty(SuccessMessage))
+            {
+                <p class="success-message">@SuccessMessage</p>
+            }
+            @if (!string.IsNullOrEmpty(ErrorMessage))
+            {
+                <p class="error-message">@ErrorMessage</p>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private string ImapHost = string.Empty;
+    private int ImapPort = 993;
+    private string ImapEmail = string.Empty;
+    private string ImapPassword = string.Empty;
+    private int SyncInterval = 15;
+    private bool EmailSyncEnabled = false;
+    private string LlmBaseUrl = string.Empty;
+    
+    private bool IsSaving = false;
+    private string SuccessMessage = string.Empty;
+    private string ErrorMessage = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            ImapHost = await SettingsService.GetImapHostAsync();
+            ImapPort = await SettingsService.GetImapPortAsync();
+            ImapEmail = await SettingsService.GetImapEmailAsync();
+            ImapPassword = await SettingsService.GetImapPasswordAsync();
+            SyncInterval = await SettingsService.GetSyncIntervalMinutesAsync();
+            EmailSyncEnabled = await SettingsService.GetEmailSyncEnabledAsync();
+            LlmBaseUrl = await SettingsService.GetLlmBaseUrlAsync();
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Failed to load settings: {ex.Message}";
+        }
+    }
+
+    private async Task SaveSettings()
+    {
+        IsSaving = true;
+        SuccessMessage = string.Empty;
+        ErrorMessage = string.Empty;
+
+        try
+        {
+            await SettingsService.SetImapHostAsync(ImapHost);
+            await SettingsService.SetImapPortAsync(ImapPort);
+            await SettingsService.SetImapEmailAsync(ImapEmail);
+            await SettingsService.SetImapPasswordAsync(ImapPassword);
+            await SettingsService.SetSyncIntervalMinutesAsync(SyncInterval);
+            await SettingsService.SetEmailSyncEnabledAsync(EmailSyncEnabled);
+            await SettingsService.SetLlmBaseUrlAsync(LlmBaseUrl);
+
+            SuccessMessage = "Settings saved successfully!";
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = $"Failed to save settings: {ex.Message}";
+        }
+        finally
+        {
+            IsSaving = false;
+        }
+    }
+}

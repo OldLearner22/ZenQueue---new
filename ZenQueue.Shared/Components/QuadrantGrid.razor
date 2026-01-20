@@ -1,0 +1,64 @@
+@using ZenQueue.Shared.Domain
+@using ZenQueue.Shared.Services
+@inject IQuadrantService QuadrantService
+@namespace ZenQueue.Shared.Components
+
+<div class="quadrant-grid">
+    <div class="row">
+        <div class="col-md-6">
+            <QuadrantCell Title="Do Now" Quadrant="Quadrant.DoNow" Items="doNow" OnTaskDropped="@((t) => HandleTaskDropped(t.task, t.quadrant))" />
+        </div>
+        <div class="col-md-6">
+            <QuadrantCell Title="Schedule" Quadrant="Quadrant.Schedule" Items="schedule" OnTaskDropped="@((t) => HandleTaskDropped(t.task, t.quadrant))" />
+        </div>
+    </div>
+    <div class="row mt-3">
+        <div class="col-md-6">
+            <QuadrantCell Title="Delegate" Quadrant="Quadrant.Delegate" Items="delegateTasks" OnTaskDropped="@((t) => HandleTaskDropped(t.task, t.quadrant))" />
+        </div>
+        <div class="col-md-6">
+            <QuadrantCell Title="Eliminate" Quadrant="Quadrant.Eliminate" Items="eliminate" OnTaskDropped="@((t) => HandleTaskDropped(t.task, t.quadrant))" />
+        </div>
+    </div>
+</div>
+
+@code {
+    private IReadOnlyList<TaskMeta> doNow = new List<TaskMeta>();
+    private IReadOnlyList<TaskMeta> schedule = new List<TaskMeta>();
+    private IReadOnlyList<TaskMeta> delegateTasks = new List<TaskMeta>();
+    private IReadOnlyList<TaskMeta> eliminate = new List<TaskMeta>();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadQuadrantsAsync();
+    }
+
+    private async Task LoadQuadrantsAsync()
+    {
+        doNow = await QuadrantService.GetByQuadrantAsync(Quadrant.DoNow, CancellationToken.None);
+        schedule = await QuadrantService.GetByQuadrantAsync(Quadrant.Schedule, CancellationToken.None);
+        delegateTasks = await QuadrantService.GetByQuadrantAsync(Quadrant.Delegate, CancellationToken.None);
+        eliminate = await QuadrantService.GetByQuadrantAsync(Quadrant.Eliminate, CancellationToken.None);
+    }
+
+    private async Task HandleTaskDropped(TaskMeta task, Quadrant targetQuadrant)
+    {
+        try
+        {
+            // Update task quadrant
+            task.Quadrant = targetQuadrant;
+            await QuadrantService.UpsertTaskMetaAsync(task, CancellationToken.None);
+            
+            // Reload all quadrants to reflect changes
+            await LoadQuadrantsAsync();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"Error moving task: {ex.Message}");
+            // Optionally show error to user
+        }
+    }
+}
+
+

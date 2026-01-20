@@ -1,0 +1,58 @@
+@using ZenQueue.Shared.Services
+@using ZenQueue.Shared.Domain
+@inject ILLMAssistService Llm
+@namespace ZenQueue.Shared.Components
+
+<div class="llm-assist card p-2">
+    @if (!isAvailable)
+    {
+        <div class="text-muted">Local AI assistant unavailable</div>
+    }
+    else
+    {
+        <div class="d-flex gap-2">
+            <button class="btn btn-sm btn-outline-primary" @onclick="AskSummary" disabled="@isLoading">Summarise</button>
+            <button class="btn btn-sm btn-outline-primary" @onclick="AskQuadrant" disabled="@isLoading">Suggest Quadrant</button>
+        </div>
+
+        @if (isLoading)
+        {
+            <div class="mt-2">Analysing…</div>
+        }
+
+        @if (!string.IsNullOrEmpty(suggestion))
+        {
+            <div class="mt-2 card mt-2 p-2">@suggestion</div>
+        }
+    }
+</div>
+
+@code {
+    private bool isAvailable;
+    private bool isLoading;
+    private string? suggestion;
+
+    protected override async Task OnInitializedAsync()
+    {
+        isAvailable = await Llm.IsAvailableAsync(CancellationToken.None);
+    }
+
+    private async Task AskSummary()
+    {
+        isLoading = true;
+        suggestion = null;
+        // TODO: call streaming API; stub here
+        await Task.Delay(400);
+        suggestion = "(stub) Summary will appear here once LLM is implemented.";
+        isLoading = false;
+    }
+
+    private async Task AskQuadrant()
+    {
+        isLoading = true;
+        suggestion = null;
+        await Task.Delay(400);
+        suggestion = "(stub) Suggested quadrant: DoNow";
+        isLoading = false;
+    }
+}

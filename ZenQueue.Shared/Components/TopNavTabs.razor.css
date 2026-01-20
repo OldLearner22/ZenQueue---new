@@ -1,0 +1,12 @@
+.top-nav {
+  box-shadow: 0 1px 0 rgba(16, 24, 40, 0.03);
+}
+
+.top-nav .nav-link.active {
+  font-weight: 600;
+  color: #0f766e; /* teal accent */
+}
+
+.top-nav .form-control {
+  width: 220px;
+}

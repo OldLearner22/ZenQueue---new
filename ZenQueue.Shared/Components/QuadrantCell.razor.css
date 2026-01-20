@@ -1,0 +1,28 @@
+.quadrant-cell {
+  position: relative;
+  transition: background-color 0.2s;
+  min-height: 300px;
+}
+
+.quadrant-cell.drag-over {
+  background-color: #f0f8ff;
+  border: 2px dashed #3498db;
+}
+
+.quadrant-cell .card-header {
+  background-color: #f8f9fa;
+  border-bottom: 1px solid #dee2e6;
+  font-weight: 600;
+}
+
+.quadrant-cell .badge {
+  background-color: #e9ecef !important;
+  color: #6c757d !important;
+  font-size: 0.875rem;
+  padding: 0.35rem 0.65rem;
+}
+
+.quadrant-cell .card-body {
+  max-height: 500px;
+  overflow-y: auto;
+}

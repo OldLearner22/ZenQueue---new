@@ -1,0 +1,12 @@
+@using ZenQueue.Shared.Domain
+@namespace ZenQueue.Shared.Components
+
+<div class="triage-list-item">
+    <div class="subject">@Item.Email?.Subject ?? "(no subject)"</div>
+    <div class="meta">@Item.Email?.Sender ?? Item.EmailId.ToString()</div>
+    <div class="preview">@Item.Email?.BodyPreview</div>
+</div>
+
+@code {
+    [Parameter] public TriageItem Item { get; set; } = null!;
+}

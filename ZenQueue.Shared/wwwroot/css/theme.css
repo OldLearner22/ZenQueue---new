@@ -1,0 +1,31 @@
+:root {
+  --zen-bg: #f9fafb;
+  --zen-text: #111827;
+  --zen-accent: #2dd4bf; /* pastel teal */
+  --q1: #fed7d7;
+  --q2: #c6f6d5;
+  --q3: #bee3f8;
+  --q4: #e2e8f0;
+}
+
+body {
+  background: var(--zen-bg);
+  color: var(--zen-text);
+}
+
+.quadrant-cell.q1 {
+  background: var(--q1);
+}
+.quadrant-cell.q2 {
+  background: var(--q2);
+}
+.quadrant-cell.q3 {
+  background: var(--q3);
+}
+.quadrant-cell.q4 {
+  background: var(--q4);
+}
+
+.task-card .subject {
+  font-weight: 600;
+}

@@ -1,0 +1,42 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Restore dependencies
+        run: dotnet restore
+
+      - name: Build
+        run: dotnet build --configuration Release --nologo -v minimal
+
+      - name: Run tests
+        run: dotnet test --configuration Release --nologo --no-build --verbosity minimal
+
+      - name: Create Release Notes
+        run: |
+          TAG=${GITHUB_REF#refs/tags/}
+          echo "Release: $TAG" > release-notes.txt
+          echo "ZenQueue - Eisenhower Matrix Email Triage" >> release-notes.txt
+          echo "" >> release-notes.txt
+          echo "This release includes all latest features and improvements." >> release-notes.txt
+
+      - name: Create Release
+        uses: softprops/action-gh-release@v1
+        with:
+          body_path: release-notes.txt
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

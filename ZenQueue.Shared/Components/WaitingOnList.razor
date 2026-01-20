@@ -1,0 +1,31 @@
+@using ZenQueue.Shared.Domain
+@using ZenQueue.Shared.Services
+@inject IQuadrantService QuadrantService
+@namespace ZenQueue.Shared.Components
+
+<div>
+    @if (items == null)
+    {
+        <p>Loading…</p>
+    }
+    else if (!items.Any())
+    {
+        <p class="text-muted">No items you're waiting on.</p>
+    }
+    else
+    {
+        @foreach (var t in items)
+        {
+            <TaskCard Task="t" />
+        }
+    }
+</div>
+
+@code {
+    private IReadOnlyList<TaskMeta>? items;
+
+    protected override async Task OnInitializedAsync()
+    {
+        items = await QuadrantService.GetWaitingOnAsync(CancellationToken.None);
+    }
+}

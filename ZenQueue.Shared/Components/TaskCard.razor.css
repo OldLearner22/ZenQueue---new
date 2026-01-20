@@ -1,0 +1,40 @@
+.task-card {
+  cursor: grab;
+  transition:
+    opacity 0.2s,
+    box-shadow 0.2s;
+}
+
+.task-card:active {
+  cursor: grabbing;
+}
+
+.task-card[draggable="true"] {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.subject {
+  font-weight: 500;
+  color: #2c3e50;
+  margin-bottom: 0.25rem;
+}
+
+.actions {
+  opacity: 0.7;
+  transition: opacity 0.2s;
+}
+
+.task-card:hover .actions {
+  opacity: 1;
+}
+
+.btn-group-sm .btn {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.875rem;
+}
+
+.task-card.dragging {
+  opacity: 0.5;
+  background-color: #f0f0f0;
+}

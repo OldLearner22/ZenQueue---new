@@ -1,0 +1,33 @@
+@using ZenQueue.Shared.Domain
+@using ZenQueue.Shared.Services
+@inject IQuadrantService QuadrantService
+@namespace ZenQueue.Shared.Components
+
+<div>
+    @if (items == null)
+    {
+        <p>Loading…</p>
+    }
+    else if (!items.Any())
+    {
+        <p class="text-muted">No scheduled tasks for today.</p>
+    }
+    else
+    {
+        @foreach (var t in items)
+        {
+            <TaskCard Task="t" />
+        }
+    }
+</div>
+
+@code {
+    private IReadOnlyList<TaskMeta>? items;
+
+    protected override async Task OnInitializedAsync()
+    {
+        items = await QuadrantService.GetTodayAsync(CancellationToken.None);
+        // Filter to Schedule (Q2)
+        items = items.Where(i => i.Quadrant == Quadrant.Schedule).ToList();
+    }
+}

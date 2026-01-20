@@ -1,0 +1,38 @@
+@using Microsoft.AspNetCore.Components.Routing
+@namespace ZenQueue.Shared.Components
+
+<nav class="top-nav navbar navbar-expand-lg navbar-light bg-white border-bottom">
+    <div class="container-fluid px-3">
+        <a class="navbar-brand" href="/">ZenQueue</a>
+
+        <div class="collapse navbar-collapse">
+            <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                <li class="nav-item">
+                    <NavLink class="nav-link" href="/triage" Match="NavLinkMatch.All">Triage</NavLink>
+                </li>
+                <li class="nav-item">
+                    <NavLink class="nav-link" href="/quadrants">Quadrants</NavLink>
+                </li>
+                <li class="nav-item">
+                    <NavLink class="nav-link" href="/today">Today</NavLink>
+                </li>
+                <li class="nav-item">
+                    <NavLink class="nav-link" href="/waiting">Waiting On</NavLink>
+                </li>
+                <li class="nav-item">
+                    <NavLink class="nav-link" href="/snoozed">Snoozed</NavLink>
+                </li>
+                <li class="nav-item">
+                    <NavLink class="nav-link" href="/archive">Archive</NavLink>
+                </li>
+                <li class="nav-item">
+                    <NavLink class="nav-link" href="/settings">Settings</NavLink>
+                </li>
+            </ul>
+
+            <div class="d-flex">
+                <input class="form-control form-control-sm" placeholder="Search" />
+            </div>
+        </div>
+    </div>
+</nav>

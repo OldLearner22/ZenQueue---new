@@ -1,0 +1,34 @@
+.triage-detail-panel {
+  padding: 1rem;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.reply-form,
+.forward-form {
+  padding: 1rem;
+  background-color: #f8f9fa;
+  border: 1px solid #dee2e6;
+  border-radius: 0.25rem;
+}
+
+.reply-form textarea,
+.forward-form textarea {
+  min-height: 80px;
+  font-size: 0.95rem;
+  resize: vertical;
+}
+
+.reply-form input[type="email"],
+.forward-form input[type="email"] {
+  font-size: 0.95rem;
+}
+
+.btn-group {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.btn-group button {
+  flex: 1;
+}

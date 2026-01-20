@@ -1,0 +1,16 @@
+@namespace ZenQueue.Shared.Components
+
+<div class="empty-state text-center p-4 text-muted">
+    @if (!string.IsNullOrEmpty(Icon))
+    {
+        <div class="mb-2"><i class="bi @Icon" style="font-size: 32px;"></i></div>
+    }
+    <div class="h5">@Title</div>
+    <div class="small">@Message</div>
+</div>
+
+@code {
+    [Parameter] public string Icon { get; set; } = "";
+    [Parameter] public string Title { get; set; } = "No items";
+    [Parameter] public string Message { get; set; } = "Nothing to show here.";
+}

@@ -1,0 +1,23 @@
+@namespace ZenQueue.Shared.Components
+
+<div class="alert alert-danger">
+    <strong>@Title</strong>
+    <div>@Message</div>
+    @if (!string.IsNullOrEmpty(Details))
+    {
+        <pre class="mt-2 small">@Details</pre>
+    }
+    @if (OnRetry.HasDelegate)
+    {
+        <div class="mt-2">
+            <button class="btn btn-sm btn-outline-light" @onclick="OnRetry">Retry</button>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public string Title { get; set; } = "Error";
+    [Parameter] public string Message { get; set; } = "An error occurred.";
+    [Parameter] public string? Details { get; set; }
+    [Parameter] public EventCallback OnRetry { get; set; }
+}

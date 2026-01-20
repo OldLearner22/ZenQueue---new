@@ -1,0 +1,26 @@
+@using ZenQueue.Shared.Domain
+@namespace ZenQueue.Shared.Components
+
+<div class="task-card card mb-2 p-2">
+    <div class="d-flex justify-content-between">
+        <div class="grow">
+            <div class="subject">@Task.Email?.Subject ?? "(no subject)"</div>
+            <div class="small text-muted">@Task.Email?.Sender</div>
+        </div>
+        <div class="actions text-end ms-2">
+            <div class="btn-group btn-group-sm">
+                <button class="btn btn-outline-secondary" title="Move to Do Now" @onclick="() => OnMove.InvokeAsync((Task, Quadrant.DoNow))">📌</button>
+                <button class="btn btn-outline-secondary" title="Move to Schedule" @onclick="() => OnMove.InvokeAsync((Task, Quadrant.Schedule))">📅</button>
+                <button class="btn btn-outline-secondary" title="Move to Delegate" @onclick="() => OnMove.InvokeAsync((Task, Quadrant.Delegate))">👥</button>
+                <button class="btn btn-outline-secondary" title="Move to Eliminate" @onclick="() => OnMove.InvokeAsync((Task, Quadrant.Eliminate))">🗑️</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter] public TaskMeta Task { get; set; } = null!;
+    [Parameter] public EventCallback<(TaskMeta task, Quadrant quadrant)> OnMove { get; set; }
+}
+
+

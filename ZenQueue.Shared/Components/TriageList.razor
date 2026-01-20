@@ -1,0 +1,19 @@
+@using ZenQueue.Shared.Domain
+@using Microsoft.AspNetCore.Components
+@namespace ZenQueue.Shared.Components
+
+<ul class="list-group">
+    @foreach (var item in Items)
+    {
+        <li class="list-group-item list-group-item-action" @onclick="() => Select(item)">
+            <TriageListItem Item="item" />
+        </li>
+    }
+</ul>
+
+@code {
+    [Parameter] public IReadOnlyList<TriageItem> Items { get; set; } = new List<TriageItem>();
+    [Parameter] public EventCallback<TriageItem> OnSelect { get; set; }
+
+    private Task Select(TriageItem item) => OnSelect.InvokeAsync(item);
+}
